@@ -15,9 +15,7 @@ const Footer = () => {
                                 Technical <span className="text-accent">Drawers</span>
                             </span>
                         </div>
-                        <p className="text-gray-400 text-sm max-w-xs">
-                            Equipping Kenya's next generation of STEM professionals.
-                        </p>
+                        <p className="text-gray-400 text-sm max-w-xs">Equipping Kenya's next generation of STEM and Engineering professionals.</p>
 
                         {/* Social Media Icons */}
                         <div className="flex items-center gap-3 mt-5">

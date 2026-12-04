@@ -2,15 +2,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { fetchFeaturedProducts, fetchAllProducts } from '../data/products';
 import ProductCard from '../components/ProductCard';
-import {
-    benefits,
-    galleryLeft,
-    galleryMiddle,
-    galleryRight,
-} from '../data/heroCampaigns';
+import { heroCampaigns } from '../data/heroCampaigns';
 
 const WHATSAPP_NUMBER = '254795011225';
 const PHONE_DISPLAY = '+254 795 011 225';
@@ -69,57 +64,6 @@ const SectionHeader = ({ title, to = '/products', children }) => (
     </div>
 );
 
-// ===== VERTICAL CAROUSEL (fade) =====
-// Used inside Featured Gallery for the left and right tall columns.
-const VerticalCarousel = ({ items, intervalMs = 4000 }) => {
-    const [index, setIndex] = useState(0);
-    const [paused, setPaused] = useState(false);
-
-    useEffect(() => {
-        if (paused || items.length < 2) return undefined;
-        const id = setInterval(
-            () => setIndex((p) => (p + 1) % items.length),
-            intervalMs
-        );
-        return () => clearInterval(id);
-    }, [items.length, paused, intervalMs]);
-
-    const current = items[index];
-    if (!current) return null;
-
-    return (
-        <div
-            className="relative h-full w-full overflow-hidden rounded-lg bg-gray-100"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-        >
-            <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                    key={current.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.6, ease: 'easeInOut' }}
-                    className="absolute inset-0"
-                >
-                    <Link
-                        to={current.link}
-                        aria-label={current.alt}
-                        className="absolute inset-0 block"
-                    >
-                        <img
-                            src={current.image}
-                            alt={current.alt}
-                            loading="lazy"
-                            className="h-full w-full object-cover object-center"
-                        />
-                    </Link>
-                </motion.div>
-            </AnimatePresence>
-        </div>
-    );
-};
-
 const CategoryNav = () => (
     <nav aria-label="Shop by category" className="border-b border-gray-200 bg-secondary py-2 md:py-3">
         <div className={`${CONTAINER} flex items-center gap-1 overflow-x-auto text-sm font-bold text-white md:gap-2`}>
@@ -147,78 +91,102 @@ const CategoryNav = () => (
     </nav>
 );
 
-const FeaturedGallery = () => {
-    const leftImage = galleryLeft[0];
-    const firstMiddleImage = galleryMiddle[0];
-    const secondMiddleImage = galleryMiddle[1];
-    const rightImage = galleryRight[0];
 
-    if (!leftImage && !firstMiddleImage && !secondMiddleImage && !rightImage) return null;
+// ===== TECHNICAL DRAWERS INTERACTIVE HERO =====
+const MarketplaceHero = () => {
+    const [darkMode] = useState(false);
+
+    const campaignItems = heroCampaigns.filter((item) => item?.image && item?.link);
+
+    const heroTheme = darkMode
+        ? 'bg-slate-900 text-white'
+        : 'bg-slate-100 text-[#142033]';
 
     return (
-        <section className="bg-white py-6 md:py-10">
-            <div className={CONTAINER}>
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-                    <div className="flex flex-col justify-center lg:col-span-3">
-                        <span className="text-xs font-bold uppercase tracking-[0.2em] text-secondary">
-                            Featured Gallery
-                        </span>
-                        <h2 className="mt-3 text-xl font-bold text-primary md:text-2xl">Tools of the Trade</h2>
-                        <p className="mt-3 text-sm text-gray-600 md:text-base">
-                            Hand-picked equipment trusted by students and professionals across Kenya.
+        <section id="home-hero" className={`relative isolate overflow-hidden transition-colors duration-500 ${heroTheme}`}>
+            <div className="pointer-events-none absolute -right-28 -top-32 h-[440px] w-[440px] rounded-full bg-violet-400/20 blur-[100px]" />
+            <div className="pointer-events-none absolute -bottom-40 left-1/4 h-[360px] w-[360px] rounded-full bg-orange-400/15 blur-[100px]" />
+
+            <div className={`${CONTAINER} relative z-10 py-10 sm:py-14 lg:py-20`}>
+                <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-8">
+                    <motion.div
+                        initial={{ opacity: 0, x: -28 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.65, ease: 'easeOut' }}
+                        className="relative z-10"
+                    >
+                        <h1 className="max-w-2xl text-[2.65rem] font-black leading-[1.04] tracking-[-0.045em] sm:text-6xl lg:text-[4.35rem]">
+                            Technical Drawing for <span className="block text-secondary">STEM &amp; Engineering</span> students.
+                        </h1>
+
+                        <p className={`mt-6 max-w-xl text-base leading-relaxed sm:text-lg ${darkMode ? 'text-gray-300' : 'text-slate-600'}`}>
+                            Discover scientific calculators, engineering drawing equipment,
+                            safety gear and essential supplies for students and technical professionals.
                         </p>
-                        <Link
-                            to="/products"
-                            className="mt-5 inline-flex w-fit items-center gap-2 text-sm font-semibold text-secondary hover:underline"
-                        >
-                            View All Products
-                        </Link>
-                    </div>
 
-                    <div className="lg:col-span-9">
-                        <div className="grid aspect-[3/2] grid-cols-3 grid-rows-2 gap-3 md:gap-4">
-                            {leftImage && (
-                                <div className="row-span-2 col-start-1 row-start-1">
-                                    <VerticalCarousel items={galleryLeft} intervalMs={4000} />
-                                </div>
-                            )}
-
-                            {firstMiddleImage && (
-                                <Link
-                                    to={firstMiddleImage.link}
-                                    aria-label={firstMiddleImage.alt}
-                                    className="group relative col-start-2 row-start-1 overflow-hidden rounded-lg bg-gray-100"
-                                >
-                                    <img
-                                        src={firstMiddleImage.image}
-                                        alt={firstMiddleImage.alt}
-                                        loading="lazy"
-                                        className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
-                                    />
-                                </Link>
-                            )}
-
-                            {secondMiddleImage && (
-                                <Link
-                                    to={secondMiddleImage.link}
-                                    aria-label={secondMiddleImage.alt}
-                                    className="group relative col-start-2 row-start-2 overflow-hidden rounded-lg bg-gray-100"
-                                >
-                                    <img
-                                        src={secondMiddleImage.image}
-                                        alt={secondMiddleImage.alt}
-                                        loading="lazy"
-                                        className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
-                                    />
-                                </Link>
-                            )}
-
-                            {rightImage && (
-                                <div className="row-span-2 col-start-3 row-start-1">
-                                    <VerticalCarousel items={galleryRight} intervalMs={4500} />
-                                </div>
-                            )}
+                        <div className="mt-7 flex flex-wrap items-center gap-3">
+                            <Link
+                                to="/products"
+                                className="group inline-flex items-center gap-3 rounded-md bg-secondary px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition hover:-translate-y-1 hover:bg-primary hover:shadow-orange-500/30 sm:text-base"
+                            >
+                                Explore products
+                                <span className="transition-transform group-hover:translate-x-1" aria-hidden="true"></span>
+                            </Link>
+                            <a
+                                href={whatsappLink('Hello Technical Drawers, I would like help choosing the right technical equipment.')}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`inline-flex items-center gap-2 rounded-md border px-5 py-3.5 text-sm font-bold transition hover:border-secondary hover:text-secondary ${darkMode ? 'border-gray-600 text-gray-100' : 'border-gray-300 text-slate-700'}`}
+                            >
+                                Talk to our team <span aria-hidden="true"></span>
+                            </a>
                         </div>
+                    </motion.div>
+
+                    <div className="relative mx-auto h-[390px] w-full max-w-[570px] sm:h-[500px]">
+                        <div className="absolute inset-[8%] rounded-full bg-gradient-to-br from-orange-300/40 via-violet-300/30 to-sky-300/40 blur-3xl" />
+                        <div className={`absolute left-1/2 top-1/2 h-[290px] w-[290px] -translate-x-1/2 -translate-y-1/2 rounded-full border ${darkMode ? 'border-white/10' : 'border-orange-300/50'} sm:h-[390px] sm:w-[390px]`} />
+
+                        {campaignItems.length > 0 ? campaignItems.map((item, index) => {
+                            const placements = [
+                                'left-[5%] top-[4%] rotate-[-5deg]',
+                                'right-[5%] top-[3%] rotate-[5deg]',
+                                'left-[4%] bottom-[3%] rotate-[4deg]',
+                                'right-[4%] bottom-[3%] rotate-[-4deg]',
+                            ];
+                            return (
+                                <motion.div
+                                    key={item.id || `${item.image}-${index}`}
+                                    initial={{ opacity: 0, y: 22, scale: 0.96 }}
+                                    animate={{ opacity: 1, y: [0, -8, 0], scale: 1 }}
+                                    transition={{
+                                        opacity: { delay: 0.15 + index * 0.12, duration: 0.5 },
+                                        y: { duration: 4 + index * 0.6, repeat: Infinity, ease: 'easeInOut' },
+                                    }}
+                                    whileHover={{ scale: 1.04, rotate: 0, zIndex: 30 }}
+                                    className={`absolute ${placements[index]} z-10 w-[43%] overflow-hidden rounded-2xl border p-1.5 shadow-2xl sm:rounded-3xl sm:p-2 ${darkMode ? 'border-gray-700 bg-gray-800' : 'border-white/80 bg-white'}`}
+                                >
+                                    <Link to={item.link} aria-label={item.alt} className="block overflow-hidden rounded-xl sm:rounded-2xl">
+                                        <img
+                                            src={item.image}
+                                            alt={item.alt}
+                                            loading={index === 0 ? 'eager' : 'lazy'}
+                                            className="h-32 w-full object-cover transition duration-500 hover:scale-105 sm:h-44"
+                                        />
+                                    </Link>
+                                    <div className="flex items-center justify-between gap-2 px-2 py-2">
+                                        <span className={`line-clamp-2 text-[10px] font-bold sm:text-xs ${darkMode ? 'text-gray-100' : 'text-slate-800'}`}>
+                                            {item.alt || 'Technical equipment'}
+                                        </span>
+                                        <span className="shrink-0 text-sm text-secondary" aria-hidden="true"></span>
+                                    </div>
+                                </motion.div>
+                            );
+                        }) : (
+                            <div className="absolute inset-8 flex items-center justify-center rounded-3xl border border-dashed border-orange-300 bg-orange-50/60 p-8 text-center text-sm font-semibold text-slate-600">
+                                Explore our range of technical and engineering essentials.
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -226,33 +194,6 @@ const FeaturedGallery = () => {
     );
 };
 
-const TrustStrip = () => (
-    <section className="relative border-b border-gray-200 bg-gray-50" aria-label="Why shop with us">
-        <div className="absolute inset-x-0 top-0 h-1 bg-secondary" />
-        <div className={`${CONTAINER} py-6 md:py-8`}>
-            <h2 className="mb-5 text-center text-base font-bold text-primary md:mb-6 md:text-lg">
-                Why Students & Professionals Choose Us
-            </h2>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
-                {benefits.map((benefit) => (
-                    <div key={benefit.id} className="flex items-center gap-3 md:gap-4">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary md:h-14 md:w-14">
-                            <i className={`fas ${benefit.icon} text-base md:text-xl`} aria-hidden="true" />
-                        </div>
-                        <div className="min-w-0">
-                            <h3 className="text-sm font-bold leading-tight text-gray-900 md:text-base">
-                                {benefit.title}
-                            </h3>
-                            <p className="mt-0.5 text-xs leading-snug text-gray-600 md:text-sm">
-                                {benefit.text}
-                            </p>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    </section>
-);
 
 const BestSellersSection = ({
     loading,
@@ -297,8 +238,8 @@ const BestSellersSection = ({
                                 onClick={() => setActiveTab(tab.id)}
                                 onKeyDown={handleTabKeyNavigation}
                                 className={`pb-2 text-xs font-semibold transition md:text-sm ${activeTab === tab.id
-                                        ? 'border-b-2 border-secondary text-secondary'
-                                        : 'border-b-2 border-transparent text-gray-500 hover:text-primary'
+                                    ? 'border-b-2 border-secondary text-secondary'
+                                    : 'border-b-2 border-transparent text-gray-500 hover:text-primary'
                                     }`}
                             >
                                 {tab.label}
@@ -400,7 +341,7 @@ const BrandRow = ({ brands }) => {
 
 const HelpRow = () => (
     <section className="border-t border-gray-200 bg-gray-50 py-5 md:py-8" aria-label="Contact us">
-        <div className={`${CONTAINER} grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4`}>
+        <div className={`${CONTAINER} grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4`}>
             <a href={PHONE_LINK} className="rounded border border-gray-200 bg-white p-4 transition hover:border-secondary">
                 <h3 className="text-sm font-bold text-primary">Have a question?</h3>
                 <p className="mt-1 text-sm text-gray-600">Call {PHONE_DISPLAY}</p>
@@ -493,13 +434,8 @@ const Home = () => {
                 />
             </Helmet>
 
-            <h1 className="sr-only">
-                Engineering drawing sets, scientific calculators and safety equipment for STEM students in Nairobi, Kenya.
-            </h1>
-
             <CategoryNav />
-            <FeaturedGallery />
-            <TrustStrip />
+            <MarketplaceHero />
             <BestSellersSection
                 loading={loading}
                 filteredProducts={filteredProducts}

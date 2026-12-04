@@ -1,69 +1,27 @@
 // src/data/heroCampaigns.js
-
-// ===== FEATURED GALLERY — LEFT VERTICAL CAROUSEL =====
-export const galleryLeft = [
+export const heroCampaigns = [
     {
-        id: 'g-left-1',
+        id: 'hero-1',
         image: '/images/fx-991-ms.png',
-        link: '/products?category=Engineering%20Drawing%20Equipment',
-        alt: 'A2 drawing board',
-    },
-    {
-        id: 'g-left-2',
-        image: '/images/safety-dustcoat.jfif',
-        link: '/products?category=Engineering%20Drawing%20Equipment',
-        alt: 'T-square ruler',
-    },
-    {
-        id: 'g-left-3',
-        image: '/images/bazooka.jfif',
-        link: '/products?category=Engineering%20Drawing%20Equipment',
-        alt: 'Drafting tools set',
-    },
-];
-
-// ===== FEATURED GALLERY — MIDDLE (two static images) =====
-export const galleryMiddle = [
-    {
-        id: 'g-mid-1',
-        image: '/images/safety-boots.png',
         link: '/products?category=Scientific%20Calculators',
-        alt: 'Casio FX-991EX calculator',
+        alt: 'Casio FX-991MS scientific calculator',
     },
     {
-        id: 'g-mid-2',
+        id: 'hero-2',
         image: '/images/drawing-set.png',
-        link: '/products?category=Scientific%20Calculators',
-        alt: 'Casio FX-82MS calculator',
+        link: '/products?category=Engineering%20Drawing%20Equipment',
+        alt: 'Engineering drawing set',
     },
-];
-
-// ===== FEATURED GALLERY — RIGHT VERTICAL CAROUSEL =====
-export const galleryRight = [
     {
-        id: 'g-right-1',
-        image: '/images/fx-991-ex-classwiz.png',
+        id: 'hero-3',
+        image: '/images/safety-boots.png',
         link: '/products?category=Safety%20Equipment',
         alt: 'Safety boots',
     },
     {
-        id: 'g-right-2',
-        image: '/images/drawing-pen.jfif',
+        id: 'hero-4',
+        image: '/images/safety-dustcoat.jfif',
         link: '/products?category=Safety%20Equipment',
-        alt: 'Safety helmet',
+        alt: 'Safety dust coat',
     },
-    {
-        id: 'g-right-3',
-        image: '/images/safety-overalls.jfif',
-        link: '/products?category=Safety%20Equipment',
-        alt: 'Lab coat',
-    },
-];
-
-// ===== TRUST STRIP BENEFITS =====
-export const benefits = [
-    { id: 'quality',  icon: 'fa-shield-halved', title: 'Trusted Brands',   text: 'Including: Casio, Oxford, Kasuku, ACE...' },
-    { id: 'delivery', icon: 'fa-truck-fast',    title: 'Same-Day Nairobi', text: 'Same-day delivery in Nairobi.' },
-    { id: 'payment',  icon: 'fa-mobile-screen', title: 'M-Pesa Accepted',  text: 'We accept M-Pesa & Cash payments.' },
-    { id: 'returns',  icon: 'fa-rotate-left',   title: '7-Day Returns',    text: 'Swap wrong items within a week.' },
 ];
