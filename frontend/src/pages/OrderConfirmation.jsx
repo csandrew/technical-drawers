@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useLocation, useParams, Link } from 'react-router-dom';
 import { api } from '../utils/api';
 
@@ -51,16 +52,22 @@ const OrderConfirmation = () => {
 
     if (loading) {
         return (
-            <div className="py-20 text-center">Loading...</div>
+            <>
+                <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
+                <div className="py-20 text-center">Loading...</div>
+            </>
         );
     }
 
     if (!order) {
         return (
-            <div className="py-20 text-center">
-                <h2>{error || 'Order not found'}</h2>
-                <Link to="/" className="inline-flex mt-4 bg-primary text-white px-4 py-2 rounded">Go Home</Link>
-            </div>
+            <>
+                <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
+                <div className="py-20 text-center">
+                    <h2>{error || 'Order not found'}</h2>
+                    <Link to="/" className="inline-flex mt-4 bg-primary text-white px-4 py-2 rounded">Go Home</Link>
+                </div>
+            </>
         );
     }
 
@@ -73,6 +80,8 @@ const OrderConfirmation = () => {
             : 'Order confirmed';
 
     return (
+        <>
+        <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
         <section className="py-12">
             <div className="max-w-3xl mx-auto px-4">
                 <div className="bg-white p-8 rounded shadow text-center">
@@ -128,6 +137,7 @@ const OrderConfirmation = () => {
                 </div>
             </div>
         </section>
+        </>
     );
 };
 

@@ -1,258 +1,234 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
 import { fetchProducts } from '../data/products';
 import ProductCard from '../components/ProductCard';
 
+const SITE = 'https://technicaldrawers.co.ke';
+const PER_PAGE = 12;
+
+const CATEGORIES = [
+    'All',
+    'Scientific Calculators',
+    'Engineering Drawing Equipment',
+    'Measuring Instruments',
+    'Hand Tools',
+    'Electrical Tools',
+    'Safety Equipment',
+    'Stationery & Office Supplies',
+    'Art & Drafting Supplies',
+    'Textbooks & Reference',
+];
+
+const buildUrl = ({ category = 'All', search = '', page = 1 } = {}) => {
+    const params = new URLSearchParams();
+    if (category !== 'All') params.set('category', category);
+    if (search) params.set('search', search);
+    if (page > 1) params.set('page', String(page));
+    const query = params.toString();
+    return `/products${query ? `?${query}` : ''}`;
+};
+
+const SkeletonGrid = () => (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4" aria-hidden="true">
+        {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} className="animate-pulse rounded bg-white p-2">
+                <div className="aspect-square rounded bg-gray-200" />
+                <div className="mt-2 h-3 w-3/4 rounded bg-gray-200" />
+                <div className="mt-2 h-3 w-1/3 rounded bg-gray-200" />
+            </div>
+        ))}
+    </div>
+);
+
 const Products = () => {
     const [allProducts, setAllProducts] = useState([]);
-    const [filteredProducts, setFilteredProducts] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [searchParams, setSearchParams] = useSearchParams();
-    const { addToCart } = useCart();
-    
-    const [currentPage, setCurrentPage] = useState(1);
-    const productsPerPage = 12;
+    const [status, setStatus] = useState('loading');
     const [showAllCategories, setShowAllCategories] = useState(false);
-    
-    // Get filters from URL
-    const categoryFilter = searchParams.get('category') || 'All';
-    const searchQuery = searchParams.get('search') || '';  // ← ADD THIS
+    const [searchParams] = useSearchParams();
 
-    const categories = [
-        'All',
-        'Scientific Calculators',
-        'Engineering Drawing Equipment',
-        'Measuring Instruments',
-        'Hand Tools',
-        'Electrical Tools',
-        'Safety Equipment',
-        'Stationery & Office Supplies',
-        'Art & Drafting Supplies',
-        'Textbooks & Reference'
-    ];
-
-    const getVisibleCategories = () => {
-        if (showAllCategories) return categories;
-        return categories.slice(0, 6);
-    };
-
-    const categoryTitle = categoryFilter !== 'All' 
-        ? `${categoryFilter} | Technical Drawers Nairobi` 
-        : searchQuery 
-            ? `Search Results for "${searchQuery}" | Technical Drawers` 
-            : 'All Products | Technical Drawers Nairobi';
-    
-    const categoryDescription = categoryFilter !== 'All' 
-        ? `Shop our ${categoryFilter} collection in Nairobi. Quality engineering equipment for STEM students in Kenya.` 
-        : searchQuery 
-            ? `Find ${searchQuery} at Technical Drawers. Shop engineering equipment, calculators, drawing tools, and safety gear in Nairobi.` 
-            : 'Browse our complete collection of engineering equipment, calculators, drawing tools, safety gear, and stationery for STEM students in Nairobi.';
+    const category = searchParams.get('category') || 'All';
+    const search = searchParams.get('search') || '';
+    const currentPage = Math.max(1, Number(searchParams.get('page')) || 1);
 
     useEffect(() => {
-        const loadProducts = async () => {
-            const data = await fetchProducts();
-            setAllProducts(data);
-            applyFilters(data);
-            setLoading(false);
-        };
-        loadProducts();
+        let cancelled = false;
+        (async () => {
+            try {
+                const data = await fetchProducts();
+                if (!cancelled) {
+                    setAllProducts(Array.isArray(data) ? data : []);
+                    setStatus('ok');
+                }
+            } catch (error) {
+                console.error('Error loading products:', error);
+                if (!cancelled) setStatus('error');
+            }
+        })();
+        return () => { cancelled = true; };
     }, []);
 
-    useEffect(() => {
-        applyFilters(allProducts);
-        setCurrentPage(1);
-    }, [categoryFilter, searchQuery]);  // ← ADD searchQuery dependency
-
-    const applyFilters = (products) => {
-        let filtered = [...products];
-        
-        // Category filter
-        if (categoryFilter && categoryFilter !== 'All') {
-            filtered = filtered.filter(p => p.category === categoryFilter);
+    const filtered = useMemo(() => {
+        let products = allProducts;
+        if (category !== 'All') {
+            products = products.filter((product) => product.category === category);
         }
-        
-        // Search filter - ADD THIS
-        if (searchQuery) {
-            const query = searchQuery.toLowerCase();
-            filtered = filtered.filter(p => 
-                String(p.name || '').toLowerCase().includes(query) ||
-                String(p.description || '').toLowerCase().includes(query) ||
-                (Array.isArray(p.tags) && p.tags.some(tag => String(tag).toLowerCase().includes(query)))
+        if (search) {
+            const query = search.toLowerCase();
+            products = products.filter((product) =>
+                String(product.name || '').toLowerCase().includes(query) ||
+                String(product.brand || '').toLowerCase().includes(query) ||
+                String(product.description || '').toLowerCase().includes(query) ||
+                (Array.isArray(product.tags) && product.tags.some((tag) => String(tag).toLowerCase().includes(query)))
             );
         }
-        
-        setFilteredProducts(filtered);
-    };
+        return products;
+    }, [allProducts, category, search]);
 
-    const indexOfLastProduct = currentPage * productsPerPage;
-    const indexOfFirstProduct = indexOfLastProduct - productsPerPage;
-    const currentProducts = filteredProducts.slice(indexOfFirstProduct, indexOfLastProduct);
-    const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+    const pageItems = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+    const loaded = status === 'ok';
+    const isEmpty = loaded && (filtered.length === 0 || currentPage > totalPages);
+    const shouldNoindex = Boolean(search) || isEmpty || status === 'error';
 
-    const handlePageChange = (pageNumber) => {
-        setCurrentPage(pageNumber);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+    const title = category !== 'All'
+        ? `${category} | Technical Drawers Nairobi`
+        : search
+            ? `Search Results for "${search}" | Technical Drawers`
+            : 'All Products | Technical Drawers Nairobi';
+    const description = category !== 'All'
+        ? `Shop ${category} in Nairobi. Quality engineering equipment for STEM students in Kenya.`
+        : search
+            ? `Find ${search} at Technical Drawers in Nairobi.`
+            : 'Browse engineering equipment, calculators, drawing tools, safety gear and stationery for STEM students in Nairobi.';
+    const canonical = `${SITE}${buildUrl({ category, page: currentPage })}`;
+    const visibleCategories = showAllCategories ? CATEGORIES : CATEGORIES.slice(0, 6);
 
-    const handleFilterChange = (value) => {
-        setSearchParams({ category: value });
-        setCurrentPage(1);
-    };
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center min-h-screen">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto"></div>
-                    <p className="mt-4 text-gray-600">Loading products...</p>
-                </div>
-            </div>
-        );
-    }
+    const pageNumbers = (() => {
+        const count = Math.min(totalPages, 5);
+        return Array.from({ length: count }, (_, index) => {
+            if (totalPages <= 5 || currentPage <= 3) return index + 1;
+            if (currentPage >= totalPages - 2) return totalPages - 4 + index;
+            return currentPage - 2 + index;
+        });
+    })();
 
     return (
         <>
             <Helmet>
-                <title>{categoryTitle}</title>
-                <meta name="description" content={categoryDescription} />
-                <link rel="canonical" href={`https://technicaldrawers.co.ke/products${categoryFilter !== 'All' ? `?category=${encodeURIComponent(categoryFilter)}` : ''}`} />
-                <meta property="og:title" content={categoryTitle} />
-                <meta property="og:description" content={categoryDescription} />
-                <meta property="og:url" content={`https://technicaldrawers.co.ke/products${categoryFilter !== 'All' ? `?category=${encodeURIComponent(categoryFilter)}` : ''}`} />
-                <meta name="twitter:title" content={categoryTitle} />
-                <meta name="twitter:description" content={categoryDescription} />
+                <title>{title}</title>
+                <meta name="description" content={description} />
+                <link rel="canonical" href={canonical} />
+                {shouldNoindex && <meta name="robots" content="noindex, follow" />}
+                <meta property="og:title" content={title} />
+                <meta property="og:description" content={description} />
+                <meta property="og:url" content={canonical} />
+                <meta name="twitter:title" content={title} />
+                <meta name="twitter:description" content={description} />
             </Helmet>
 
             <section className="py-8 md:py-12 bg-slate-200">
                 <div className="container mx-auto px-4">
                     <div className="text-center mb-8">
                         <h1 className="text-2xl md:text-2xl font-extrabold text-secondary mb-4">
-                            {searchQuery ? `Search Results for "${searchQuery}"` : 'Our Products'}
+                            {search ? `Search Results for "${search}"` : category !== 'All' ? category : 'Our Products'}
                         </h1>
-                        <p className="text-text-light text-sm md:text-base mt-1">
-                            {filteredProducts.length} products found
-                        </p>
-                    </div>
-
-                    <div className="bg-white rounded-lg shadow-md p-4 md:p-6 mb-8">
-                        <div>
-                            <div className="flex items-center justify-between mb-2">
-                                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Filter by Category</h3>
-                                <button
-                                    onClick={() => setShowAllCategories(!showAllCategories)}
-                                    className="md:hidden text-xs text-accent hover:text-accent-hover transition font-medium"
-                                >
-                                    {showAllCategories ? 'Show Less' : 'See All'}
-                                </button>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                {getVisibleCategories().map(cat => (
-                                    <button
-                                        key={cat}
-                                        onClick={() => handleFilterChange(cat)}
-                                        className={`px-4 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap ${
-                                            categoryFilter === cat
-                                                ? 'bg-primary text-white'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                        }`}
-                                    >
-                                        {cat}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between mb-4">
-                        <span className="text-sm text-gray-600">
-                            Showing {currentProducts.length} of {filteredProducts.length} products
-                        </span>
-                        {(categoryFilter !== 'All' || searchQuery) && (
-                            <button
-                                onClick={() => setSearchParams({})}
-                                className="text-sm text-accent hover:text-accent-hover transition"
-                            >
-                                Clear all filters
-                            </button>
+                        {loaded && (
+                            <p className="text-text-light text-sm md:text-base mt-1">{filtered.length} products found</p>
                         )}
                     </div>
 
-                    {currentProducts.length === 0 ? (
-                        <div className="text-center py-12 bg-white rounded-lg shadow">
-                            <p className="text-gray-600">
-                                {searchQuery 
-                                    ? `No products found matching "${searchQuery}".` 
-                                    : 'No products found for this selection.'}
-                            </p>
+                    <nav aria-label="Filter by category" className="bg-white rounded-lg shadow-md p-4 md:p-6 mb-8">
+                        <div className="flex items-center justify-between mb-2">
+                            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Filter by Category</h2>
                             <button
-                                onClick={() => setSearchParams({})}
-                                className="btn btn-primary mt-4 inline-block"
+                                type="button"
+                                onClick={() => setShowAllCategories((value) => !value)}
+                                className="md:hidden text-xs text-accent hover:text-accent-hover transition font-medium"
                             >
-                                View All Products
+                                {showAllCategories ? 'Show Less' : 'See All'}
                             </button>
                         </div>
-                    ) : (
+                        <div className="flex flex-wrap gap-2">
+                            {visibleCategories.map((item) => (
+                                <Link
+                                    key={item}
+                                    to={buildUrl({ category: item })}
+                                    className={`px-4 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap ${
+                                        category === item ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    {item}
+                                </Link>
+                            ))}
+                        </div>
+                    </nav>
+
+                    {status === 'loading' && <SkeletonGrid />}
+
+                    {status === 'error' && (
+                        <div className="text-center py-12 bg-white rounded-lg shadow">
+                            <p className="text-gray-600">We couldn't load products right now. Please refresh, or message us on WhatsApp.</p>
+                        </div>
+                    )}
+
+                    {loaded && isEmpty && (
+                        <div className="text-center py-12 bg-white rounded-lg shadow">
+                            <p className="text-gray-600">
+                                {search
+                                    ? `No products matched "${search}".`
+                                    : "We don't have items in this category listed yet."}{' '}
+                                Message us on WhatsApp and we'll check stock for you.
+                            </p>
+                            <Link to="/products" className="btn btn-primary mt-4 inline-block">View all products</Link>
+                        </div>
+                    )}
+
+                    {loaded && !isEmpty && (
                         <>
+                            <p className="mb-4 text-sm text-gray-600">Showing {pageItems.length} of {filtered.length} products</p>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-                                {currentProducts.map(product => (
+                                {pageItems.map((product) => (
                                     <ProductCard key={product._id} product={product} />
                                 ))}
                             </div>
 
                             {totalPages > 1 && (
-                                <div className="flex flex-wrap items-center justify-center gap-2 mt-8">
-                                    <button
-                                        onClick={() => handlePageChange(currentPage - 1)}
-                                        disabled={currentPage === 1}
-                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                                            currentPage === 1
-                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                                : 'bg-white text-gray-700 hover:bg-gray-100'
-                                        }`}
-                                    >
-                                        <i className="fas fa-chevron-left"></i>
-                                    </button>
-                                    
-                                    {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                                        let pageNum;
-                                        if (totalPages <= 5) {
-                                            pageNum = i + 1;
-                                        } else if (currentPage <= 3) {
-                                            pageNum = i + 1;
-                                        } else if (currentPage >= totalPages - 2) {
-                                            pageNum = totalPages - 4 + i;
-                                        } else {
-                                            pageNum = currentPage - 2 + i;
-                                        }
-                                        return (
-                                            <button
-                                                key={pageNum}
-                                                onClick={() => handlePageChange(pageNum)}
-                                                className={`w-10 h-10 rounded-lg text-sm font-medium transition ${
-                                                    currentPage === pageNum
-                                                        ? 'bg-primary text-white'
-                                                        : 'bg-white text-gray-700 hover:bg-gray-100'
-                                                }`}
-                                            >
-                                                {pageNum}
-                                            </button>
-                                        );
-                                    })}
-                                    
-                                    <button
-                                        onClick={() => handlePageChange(currentPage + 1)}
-                                        disabled={currentPage === totalPages}
-                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                                            currentPage === totalPages
-                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                                : 'bg-white text-gray-700 hover:bg-gray-100'
-                                        }`}
-                                    >
-                                        <i className="fas fa-chevron-right"></i>
-                                    </button>
-                                </div>
+                                <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 mt-8">
+                                    {currentPage > 1 && (
+                                        <Link
+                                            to={buildUrl({ category, search, page: currentPage - 1 })}
+                                            rel="prev"
+                                            onClick={() => window.scrollTo({ top: 0 })}
+                                            className="px-4 py-2 rounded-lg text-sm font-medium bg-white text-gray-700 hover:bg-gray-100"
+                                        >
+                                            Previous
+                                        </Link>
+                                    )}
+                                    {pageNumbers.map((page) => (
+                                        <Link
+                                            key={page}
+                                            to={buildUrl({ category, search, page })}
+                                            aria-current={page === currentPage ? 'page' : undefined}
+                                            onClick={() => window.scrollTo({ top: 0 })}
+                                            className={`w-10 h-10 rounded-lg text-sm font-medium flex items-center justify-center ${
+                                                page === currentPage ? 'bg-primary text-white' : 'bg-white text-gray-700 hover:bg-gray-100'
+                                            }`}
+                                        >
+                                            {page}
+                                        </Link>
+                                    ))}
+                                    {currentPage < totalPages && (
+                                        <Link
+                                            to={buildUrl({ category, search, page: currentPage + 1 })}
+                                            rel="next"
+                                            onClick={() => window.scrollTo({ top: 0 })}
+                                            className="px-4 py-2 rounded-lg text-sm font-medium bg-white text-gray-700 hover:bg-gray-100"
+                                        >
+                                            Next
+                                        </Link>
+                                    )}
+                                </nav>
                             )}
                         </>
                     )}

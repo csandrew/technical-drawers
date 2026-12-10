@@ -16,6 +16,7 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import Terms from './pages/Terms';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import NotFound from './pages/NotFound';
 
 // Blog Components
 import BlogIndex from './pages/blog';
@@ -56,6 +57,7 @@ function App() {
                         <Route path="/blog/life-sciences" element={<LifeSciences />} />
                         <Route path="/blog/set-squares" element={<SetSquaresGuide />} />
                         <Route path="/blog/urban-planning" element={<UrbanPlanning />} />
+                        <Route path="*" element={<NotFound />} />
                     </Routes>
                 </main>
                 <Footer />

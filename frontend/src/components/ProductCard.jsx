@@ -9,23 +9,15 @@ const ProductCard = ({ product }) => {
         addToCart(product, 1);
     };
 
-    const getBrand = (name) => {
-        const productName = String(name || '');
-        const brands = ['Casio', 'Oxford', 'Classmate', 'Nataraj', 'Bic', 'Araldite', 'SanDisk', 'Oraimo', 'Werken', 'Ace Mamba', 'Soldier', 'Crayola', 'Faber-Castell'];
-        for (const brand of brands) {
-            if (productName.toUpperCase().includes(brand.toUpperCase())) {
-                return brand;
-            }
-        }
-        return 'Technical Drawers';
-    };
+    const brand = String(product.brand || 'Technical Drawers');
+    const price = Number(product.price) || 0;
 
     const discountPercent = Number(product.discountPercent);
     const explicitOriginalPrice = Number(product.originalPrice);
-    const originalPrice = Number.isFinite(explicitOriginalPrice) && explicitOriginalPrice > product.price
+    const originalPrice = Number.isFinite(explicitOriginalPrice) && explicitOriginalPrice > price
         ? explicitOriginalPrice
         : discountPercent > 0 && discountPercent < 100
-            ? Math.round(product.price / (1 - discountPercent / 100))
+            ? Math.round(price / (1 - discountPercent / 100))
             : null;
 
     return (
@@ -46,7 +38,7 @@ const ProductCard = ({ product }) => {
             <div className="p-3">
                 {/* Brand */}
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    {getBrand(product.name)}
+                    {brand}
                 </span>
                 
                 {/* Product Name */}
@@ -59,7 +51,7 @@ const ProductCard = ({ product }) => {
                 {/* Price with Original Price crossed out */}
                 <div className="flex items-center gap-2 mt-1">
                     <p className="font-bold text-primary text-sm">
-                        KES {product.price.toLocaleString()}
+                        KES {price.toLocaleString()}
                     </p>
                     {originalPrice && (
                         <p className="font-semibold text-red-500 text-[10px] line-through">

@@ -3,16 +3,11 @@
 import { api } from '../utils/api';
 
 export const fetchProducts = async () => {
-    try {
-        const response = await api.get('/api/products');
-        if (Array.isArray(response.data)) {
-            return response.data;
-        }
-        return response.data.data || [];
-    } catch (error) {
-        console.error('Error fetching products:', error);
-        return [];
+    const response = await api.get('/api/products');
+    if (Array.isArray(response.data)) {
+        return response.data;
     }
+    return response.data.data || [];
 };
 
 // Add this - it's the same as fetchProducts but with a clearer name for the Home page
@@ -50,8 +45,8 @@ export const fetchProductById = async (id) => {
         const response = await api.get(`/api/products/${id}`);
         return response.data.data ?? response.data;
     } catch (error) {
-        console.error('Error fetching product:', error);
-        return null;
+        if (error.response?.status === 404) return null;
+        throw error;
     }
 };
 

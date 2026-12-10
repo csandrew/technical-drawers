@@ -1,52 +1,43 @@
-import { writeFileSync } from 'fs';
-import { resolve } from 'path';
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const baseUrl = 'https://technicaldrawers.co.ke';
+const apiUrl = (process.env.VITE_API_URL || 'https://technical-drawers-backend.onrender.com').replace(/\/+$/, '');
 
-const pages = [
-    { path: '/', changefreq: 'daily', priority: '1.0' },
-    { path: '/products', changefreq: 'daily', priority: '0.9' },
-    { path: '/about', changefreq: 'monthly', priority: '0.7' },
-    { path: '/contact', changefreq: 'monthly', priority: '0.7' },
-    { path: '/blog', changefreq: 'weekly', priority: '0.8' },
-    { path: '/blog/calculator-guide', changefreq: 'monthly', priority: '0.7' },
-    { path: '/blog/drawing-kit', changefreq: 'monthly', priority: '0.7' },
-    { path: '/blog/engineering-tools', changefreq: 'monthly', priority: '0.7' },
-    { path: '/blog/lab-coat-guide', changefreq: 'monthly', priority: '0.7' },
-    { path: '/blog/life-sciences', changefreq: 'monthly', priority: '0.7' },
-    { path: '/blog/set-squares', changefreq: 'monthly', priority: '0.7' },
-    { path: '/blog/urban-planning', changefreq: 'monthly', priority: '0.7' }
+const staticPages = [
+    '/', '/products', '/about', '/contact', '/blog',
+    '/blog/calculator-guide', '/blog/drawing-kit', '/blog/engineering-tools',
+    '/blog/lab-coat-guide', '/blog/life-sciences', '/blog/set-squares', '/blog/urban-planning',
 ];
 
-// Add all product category pages
-const categories = [
-    'Scientific Calculators',
-    'Engineering Drawing Equipment',
-    'Measuring Instruments',
-    'Hand Tools',
-    'Electrical Tools',
-    'Safety Equipment',
-    'Stationery & Office Supplies',
-    'Art & Drafting Supplies',
-    'Textbooks & Reference'
-];
+const response = await fetch(`${apiUrl}/api/products`);
+if (!response.ok) throw new Error(`Products API returned ${response.status}`);
+const payload = await response.json();
+const products = Array.isArray(payload) ? payload : payload.data || [];
 
-categories.forEach(cat => {
-    pages.push({
-        path: `/products?category=${encodeURIComponent(cat)}`,
-        changefreq: 'weekly',
-        priority: '0.8'
-    });
-});
+const categories = [...new Set(products.map((product) => product.category).filter(Boolean))];
+const today = new Date().toISOString().slice(0, 10);
+const escapeXml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const urls = [
+    ...staticPages.map((path) => ({ loc: `${baseUrl}${path}`, lastmod: today })),
+    ...categories.map((category) => ({
+        loc: `${baseUrl}/products?category=${encodeURIComponent(category)}`,
+        lastmod: today,
+    })),
+    ...products.filter((product) => product._id).map((product) => ({
+        loc: `${baseUrl}/product/${encodeURIComponent(product._id)}`,
+        lastmod: String(product.updatedAt || today).slice(0, 10),
+    })),
+];
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map(page => `  <url>
-    <loc>${baseUrl}${page.path}</loc>
-    <changefreq>${page.changefreq}</changefreq>
-    <priority>${page.priority}</priority>
+${urls.map((url) => `  <url>
+    <loc>${escapeXml(url.loc)}</loc>
+    <lastmod>${url.lastmod}</lastmod>
   </url>`).join('\n')}
 </urlset>`;
 
 writeFileSync(resolve(process.cwd(), 'public/sitemap.xml'), sitemap);
-console.log('✅ Sitemap generated!');
+console.log(`Sitemap generated with ${urls.length} URLs.`);

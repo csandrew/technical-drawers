@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { api } from '../utils/api';
@@ -148,6 +149,8 @@ const Checkout = () => {
 
     if (cart.length === 0) {
         return (
+            <>
+            <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
             <section className="py-20 text-center">
                 <div className="max-w-3xl mx-auto px-4">
                     <i className="fas fa-shopping-cart text-4xl text-gray-400"></i>
@@ -156,6 +159,7 @@ const Checkout = () => {
                     <Link to="/products" className="inline-flex mt-4 bg-primary text-white px-4 py-2 rounded">Start Shopping</Link>
                 </div>
             </section>
+            </>
         );
     }
 
@@ -167,6 +171,8 @@ const Checkout = () => {
     };
 
     return (
+        <>
+        <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
         <section className="py-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <h1 className="text-2xl font-semibold mb-6">Checkout</h1>
@@ -271,6 +277,7 @@ const Checkout = () => {
                 </div>
             </div>
         </section>
+        </>
     );
 };
 
